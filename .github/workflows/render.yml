@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - 'main.ts'
-      - 'verify.cjs'
+      - 'check.cjs'
       - '.github/workflows/render.yml'
   workflow_dispatch:
 
@@ -22,17 +22,9 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Render twice and compare
-        run: |
-          node --version
-          node --experimental-strip-types main.ts
-          cp output/entry.png /tmp/first.png
-          node --experimental-strip-types main.ts
-          cmp /tmp/first.png output/entry.png
-          echo "both runs wrote identical bytes"
-
-      - name: Verify the PNG
-        run: node verify.cjs output/entry.png
+      # Renders twice, compares the bytes, and checks the PNG structure.
+      - name: Render and check
+        run: node check.cjs
 
       - name: Commit the rendered image
         run: |

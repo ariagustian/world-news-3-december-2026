@@ -270,7 +270,7 @@ const STORIES = [
   { r: 'AFRICA', h: 'FAMINE WARNINGS RED IN SUDAN' },
   { r: 'AFRICA', h: 'NEW EBOLA VACCINE TESTED IN DRC' },
 
-  { r: 'LAT.AM', h: 'HAITI AND EL SALVADOR SEIZE BASE' },
+  { r: 'LAT.AM', h: 'HAITI, SALVADOR SEIZE BASE' },
   { r: 'LAT.AM', h: 'MEXICO DETAINS 13 OVER CARTELS' },
   { r: 'LAT.AM', h: 'VENEZUELA: QUAKE COST $21.95BN' },
   { r: 'LAT.AM', h: 'ILLICIT GROUPS GROW IN AMAZON' },
@@ -292,12 +292,12 @@ const STORIES = [
 /* --------------------------------------------------------------- guards */
 
 // A line that does not fit is a layout bug, so make it fail loudly rather than
-// render something cropped: CI surfaces this and the build stops.
+// render something cropped. Every overflow of a run is reported together.
+const OVERFLOW = [];
+
 function checkWidth(label, str, scale, spacing, maxW) {
   const w = textWidth(str, scale, spacing);
-  if (w > maxW) {
-    throw new Error('layout overflow: ' + label + ' is ' + w + 'px, limit ' + maxW + 'px ("' + str + '")');
-  }
+  if (w > maxW) OVERFLOW.push(label + ': ' + w + 'px > ' + maxW + 'px ("' + str + '")');
 }
 
 /* ------------------------------------------------------------------ render */
@@ -488,6 +488,11 @@ function outputDir() {
 
 function main() {
   render();
+
+  if (OVERFLOW.length) {
+    for (const o of OVERFLOW) process.stderr.write('layout overflow ' + o + '\n');
+    throw new Error(OVERFLOW.length + ' line(s) do not fit; the image was not written');
+  }
 
   const png = encodePng();
   const dir = outputDir();
