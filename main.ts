@@ -312,8 +312,10 @@ const LIST_STRIDE = 29;
 const LIST_COL_X = [M, 524];
 const LIST_COL_W = 474;
 const LIST_PER_COL = 19;
-const CHIP_RIGHT = 84;
-const HEAD_X = 90;
+// Region chip, a hairline divider, then the headline: three clear zones.
+const CHIP_RIGHT = 76;
+const DIVIDER_X = 84;
+const HEAD_X = 94;
 
 function render() {
   for (let y = 0; y < H; y++) {
@@ -396,8 +398,10 @@ function drawEntry(x, baseline, s) {
   const color = REGION_COLOR[s.r] || C.dim;
 
   fillRect(x, baseline - 9, 6, 6, color);
-  checkWidth('chip ' + s.r, s.r, 2, 2, CHIP_RIGHT - 12);
+  checkWidth('chip ' + s.r, s.r, 2, 2, CHIP_RIGHT - 10);
   drawTextRight(x + CHIP_RIGHT, baseline, s.r, 2, color, 2);
+
+  fillRect(x + DIVIDER_X, baseline - 15, 1, 17, C.rule);
 
   checkWidth('story ' + s.h, s.h, 2, 2, LIST_COL_W - HEAD_X - 6);
   drawText(x + HEAD_X, baseline, s.h, 2, C.ink, 2);
