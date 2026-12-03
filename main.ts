@@ -368,130 +368,133 @@ function checkWidth(label, str, scale, spacing, maxW) {
 
 /* ----------------------------------------------------------------- scenes */
 
-// Three small scenes in a shared 316x78 band, drawn with the same primitives as
-// the type: no bitmaps, no randomness, so every run is identical.
+// Three small scenes, each drawn proportionally inside the band it is given
+// (316 x 108) so they scale together. Only the type primitives are used: no
+// bitmaps, no randomness, so every run is identical byte for byte.
 
 function sceneShip(x, y, w, h, accent) {
-  const water = y + Math.round(h * 0.62);
+  const water = y + Math.round(h * 0.66);
+  const skyH = water - y;
 
   // evening sky: warm at the horizon, cold above
-  for (let i = 0; i < water - y; i++) {
-    fillRect(x, y + i, w, 1, lerp([18, 22, 33], [46, 30, 26], i / (water - y)));
+  for (let i = 0; i < skyH; i++) {
+    fillRect(x, y + i, w, 1, lerp([18, 22, 33], [54, 34, 28], i / skyH));
   }
-  fillCircle(x + Math.round(w * 0.74), y + Math.round(h * 0.3), 11, [255, 148, 96], 0.9);
-  fillCircle(x + Math.round(w * 0.74), y + Math.round(h * 0.3), 17, [255, 130, 70], 0.22);
+  fillCircle(x + Math.round(w * 0.78), y + Math.round(h * 0.24), 12, [255, 152, 100], 0.9);
+  fillCircle(x + Math.round(w * 0.78), y + Math.round(h * 0.24), 26, [255, 130, 70], 0.18);
 
   // sea
   fillRect(x, water, w, y + h - water, [12, 20, 30]);
-  for (let i = 0; i < 5; i++) {
-    fillRect(x + 10 + i * 58, water + 8 + (i % 2) * 9, 30, 1, [40, 62, 82]);
+  for (let i = 0; i < 6; i++) {
+    fillRect(x + 8 + i * 52, water + 10 + (i % 2) * 8, 26, 1, [40, 62, 82]);
   }
+
   // the struck tanker, listing, smoke pouring off it
-  const hx = x + Math.round(w * 0.5);
-  const hy = water + 6;
-  fillRect(hx - 40, hy - 5, 80, 12, [22, 27, 36]);
-  fillRect(hx - 40, hy - 5, 80, 3, [52, 40, 36]);
-  fillRect(hx + 30, hy - 14, 12, 10, [22, 27, 36]);
-  fillRect(hx + 34, hy - 22, 3, 9, [40, 46, 58]);
+  const hx = x + Math.round(w * 0.46);
+  const hy = water + Math.round(h * 0.1);
+  fillRect(hx - 46, hy - 6, 92, 13, [22, 27, 36]);
+  fillRect(hx - 46, hy - 6, 92, 3, [58, 42, 36]);
+  fillRect(hx - 34, hy - 11, 26, 5, [18, 23, 31]);
+  fillRect(hx + 30, hy - 16, 14, 11, [22, 27, 36]);
+  fillRect(hx + 35, hy - 26, 3, 10, [44, 50, 62]);
 
-  for (let i = 0; i < 16; i++) {
-    const t = i / 15;
-    const r = 5 + t * 11;
-    const cx = hx + 34 - t * 26;
-    const cy = hy - 24 - t * 40;
-    fillCircle(cx, cy, r, [62, 60, 66], 0.34 * (1 - t * 0.6));
+  // smoke column, thinning as it climbs out of the top of the band
+  const smokeSteps = Math.round(h * 0.22);
+  for (let i = 0; i < smokeSteps; i++) {
+    const t = i / Math.max(1, smokeSteps - 1);
+    const r = 5 + t * 13;
+    const cx = hx + 36 - t * 30;
+    const cy = hy - 28 - t * (y + 6 - (hy - 28));
+    fillCircle(cx, cy, r, [64, 62, 68], 0.36 * (1 - t * 0.7));
   }
 
-  // three escorts further out, small on the horizon
+  // escorts further out, small on the horizon
   for (let i = 0; i < 3; i++) {
-    const sx = x + 26 + i * 34;
-    fillRect(sx, water - 2, 20, 4, [34, 40, 52]);
-    fillRect(sx + 7, water - 7, 6, 5, [34, 40, 52]);
+    const sx = x + 24 + i * 32;
+    fillRect(sx, water - 3, 20, 4, [34, 40, 52]);
+    fillRect(sx + 7, water - 8, 6, 5, [34, 40, 52]);
   }
 
-  fillRect(x, y + h - 1, w, 1, accent);
   fillRect(x, y + h - 1, Math.round(w * 0.34), 1, accent);
 }
 
 function sceneCity(x, y, w, h, accent) {
-  const ground = y + h - 10;
+  const ground = y + h - 12;
+  const skyH = ground - y;
 
-  // night skyline behind a gutted shopping centre
-  for (let i = 0; i < ground - y; i++) {
-    fillRect(x, y + i, w, 1, lerp([11, 15, 24], [19, 26, 40], i / (ground - y)));
+  for (let i = 0; i < skyH; i++) {
+    fillRect(x, y + i, w, 1, lerp([11, 15, 24], [20, 27, 42], i / skyH));
   }
 
-  const towers = [
-    [6, 34, 26, 0],
-    [36, 46, 22, 1],
-    [62, 28, 30, 0],
-    [96, 40, 18, 1],
-    [118, 30, 34, 0],
-    [152, 52, 26, 1],
-    [182, 36, 22, 0],
-    [208, 44, 28, 1],
-    [240, 30, 24, 0],
-    [274, 40, 30, 1]
-  ];
-  for (const t of towers) {
-    const bx = x + t[0];
-    const bh = t[1] + 10;
-    fillRect(bx, ground - bh, t[2], bh, t[3] ? [17, 22, 33] : [21, 27, 40]);
-    for (let wy = ground - bh + 7; wy < ground - 8; wy += 11) {
-      for (let wx = bx + 5; wx < bx + t[2] - 5; wx += 9) {
-        if ((wx + wy) % 7 < 3) fillRect(wx, wy, 3, 4, [58, 66, 84]);
-        else fillRect(wx, wy, 3, 4, [34, 41, 56]);
+  // a night skyline, sized to the band
+  const columns = 10;
+  const colW = Math.floor(w / columns);
+  for (let i = 0; i < columns; i++) {
+    const bx = x + i * colW;
+    const bh = Math.round(skyH * (0.5 + ((i * 7) % 5) * 0.09));
+    const tone = i % 2 ? [17, 22, 33] : [21, 27, 40];
+    fillRect(bx, ground - bh, colW - 3, bh, tone);
+    for (let wy = ground - bh + 6; wy < ground - 10; wy += 10) {
+      for (let wx = bx + 4; wx < bx + colW - 8; wx += 8) {
+        const lit = (wx * 3 + wy * 5) % 11 < 4;
+        fillRect(wx, wy, 3, 4, lit ? [62, 70, 88] : [33, 40, 55]);
       }
     }
   }
 
-  // the mall: dark shell, a hole in the roof, embers inside
-  const mx = x + Math.round(w * 0.3);
-  const mw = Math.round(w * 0.44);
-  const mh = 40;
-  fillRect(mx, ground - mh, mw, mh, [13, 16, 24]);
-  fillRect(mx + 8, ground - mh + 6, mw - 16, 2, [64, 44, 38]);
-  fillRect(mx + 8, ground - mh + 6, 22, 2, accent);
+  // the mall: a dark shell with a hole in its roof and embers inside
+  const mx = x + Math.round(w * 0.28);
+  const mw = Math.round(w * 0.46);
+  const mh = Math.round(skyH * 0.52);
+  fillRect(mx, ground - mh, mw, mh, [12, 15, 22]);
+  fillRect(mx + 6, ground - mh + 5, mw - 12, 2, [64, 44, 38]);
+  fillRect(mx + 6, ground - mh + 5, Math.round((mw - 12) * 0.4), 2, accent);
 
   for (let i = 0; i < 9; i++) {
-    const fx = mx + 10 + i * Math.round((mw - 24) / 9);
-    fillRect(fx, ground - mh + 12 + (i % 3) * 7, 6, 5, [120, 62, 34]);
-    fillRect(fx + 1, ground - mh + 13 + (i % 3) * 7, 4, 3, [255, 158, 72]);
+    const fx = mx + 8 + Math.round((i * (mw - 24)) / 9);
+    const fy = ground - mh + 11 + (i % 3) * 8;
+    fillRect(fx, fy, 7, 5, [122, 62, 34]);
+    fillRect(fx + 1, fy + 1, 5, 3, [255, 160, 74]);
   }
 
-  // smoke and fire glow rising from the roof
-  fillCircle(mx + mw * 0.5, ground - mh - 6, 20, [255, 126, 62], 0.16);
-  for (let i = 0; i < 14; i++) {
-    const t = i / 13;
-    fillCircle(mx + mw * 0.5 + Math.sin(i * 0.9) * 10, ground - mh - 8 - t * 30, 5 + t * 9, [58, 56, 62], 0.3 * (1 - t * 0.55));
+  // glow and smoke above the roof
+  fillCircle(mx + mw * 0.5, ground - mh - 4, 22, [255, 126, 62], 0.18);
+  for (let i = 0; i < 12; i++) {
+    const t = i / 11;
+    fillCircle(
+      mx + mw * 0.5 + Math.sin(i * 1.1) * 9,
+      ground - mh - 6 - t * (mh * 0.62),
+      4 + t * 10,
+      [60, 58, 64],
+      0.3 * (1 - t * 0.6)
+    );
   }
 
-  fillRect(x, y + h - 10, w, 1, [38, 46, 60]);
-  fillRect(x, y + h - 1, w, 1, accent);
+  fillRect(x, y + h - 12, w, 1, [38, 46, 60]);
   fillRect(x, y + h - 1, Math.round(w * 0.34), 1, accent);
 }
 
 function sceneThermo(x, y, w, h, accent) {
-  const cx = x + Math.round(w * 0.24);
-  const bulbR = 11;
-  const top = y + 8;
-  const bottom = y + h - 12 - bulbR;
+  const bulbR = Math.round(h * 0.15);
+  const cx = x + Math.round(w * 0.22);
+  const top = y + 10;
+  const bottom = y + h - 14 - bulbR;
 
   for (let i = 0; i < h; i++) {
     fillRect(x, y + i, w, 1, lerp([11, 15, 24], [17, 24, 36], i / h));
   }
 
   // a warming planet on the right
-  const px = x + Math.round(w * 0.67);
+  const px = x + Math.round(w * 0.68);
   const py = y + Math.round(h * 0.5);
-  const pr = 21;
-  fillCircle(px, py, pr + 6, [255, 120, 60], 0.12);
+  const pr = Math.round(h * 0.29);
+  fillCircle(px, py, pr + 7, [255, 120, 60], 0.12);
   fillCircle(px, py, pr, [42, 74, 62]);
-  fillCircle(px - 7, py - 6, 9, [60, 112, 88]);
-  fillCircle(px + 8, py + 5, 7, [52, 96, 78]);
+  fillCircle(px - 7, py - 6, Math.round(pr * 0.44), [60, 112, 88]);
+  fillCircle(px + 8, py + 5, Math.round(pr * 0.34), [52, 96, 78]);
   // the hot band across it
   for (let i = -pr; i <= pr; i++) {
-    if (Math.abs(i) >= 6) continue;
+    if (Math.abs(i) >= pr * 0.3) continue;
     const halfSpan = Math.sqrt(Math.max(0, pr * pr - i * i));
     fillRect(px + i, py - Math.round(halfSpan * 0.42), 1, Math.round(halfSpan * 0.84), [255, 140, 70]);
   }
@@ -502,23 +505,23 @@ function sceneThermo(x, y, w, h, accent) {
   }
 
   // the thermometer: its column runs past the 2 C mark
-  fillRect(cx - 4, top, 8, bottom - top, [30, 38, 52]);
+  fillRect(cx - 5, top, 10, bottom - top, [30, 38, 52]);
   fillRect(cx - 2, top + 3, 4, bottom - top - 3, [18, 24, 34]);
-  fillCircle(cx, bottom + bulbR - 2, bulbR, [30, 38, 52]);
-  fillCircle(cx, bottom + bulbR - 2, bulbR - 3, accent);
-  fillRect(cx - 2, bottom - 34, 4, 34, accent);
-  fillRect(cx - 2, bottom - 20, 4, 20, [255, 168, 96]);
+  fillCircle(cx, bottom + bulbR - 3, bulbR, [30, 38, 52]);
+  fillCircle(cx, bottom + bulbR - 3, bulbR - 3, accent);
+  fillRect(cx - 2, bottom - 40, 4, 40, accent);
+  fillRect(cx - 2, bottom - 24, 4, 24, [255, 168, 96]);
 
   // scale ticks, with the 2 C limit marked and the mercury past it
   const span = bottom - top - 12;
   for (let i = 0; i <= 6; i++) {
     const ty = top + 6 + Math.round((i * span) / 6);
-    fillRect(cx + 10, ty, i % 3 === 0 ? 7 : 4, 1, [72, 82, 100]);
+    fillRect(cx + 12, ty, i % 3 === 0 ? 8 : 5, 1, [72, 82, 100]);
   }
   const limitY = top + 6 + Math.round((2 * span) / 6);
-  fillRect(cx + 4, limitY, 26, 1, C.ink);
-  drawText(cx + 34, limitY + 4, '2\u00b0C', 1, C.muted, 1);
-  fillRect(cx + 4, limitY + 3, 18, 1, accent);
+  fillRect(cx + 5, limitY, 30, 1, C.ink);
+  drawText(cx + 40, limitY + 4, '2\u00b0C', 1, C.muted, 1);
+  fillRect(cx + 5, limitY + 3, 20, 1, accent);
 }
 
 function drawScene(index, x, y, w, h, accent) {
@@ -530,14 +533,14 @@ function drawScene(index, x, y, w, h, accent) {
 /* ------------------------------------------------------------------ render */
 
 const LEAD_Y = 136;
-const LEAD_H = 200;
+const LEAD_H = 232;
 const LEAD_W = 316;
 const LEAD_X = [M, 354, 682];
 // Inside a lead card, measured from its top edge: kicker, scene, two headline
 // lines, the figure, then the caption. Each band clears the one above it.
 const LEAD_SCENE_TOP = 32;
-const LEAD_SCENE_H = 74;
-const LEAD_HEAD_1 = 118;
+const LEAD_SCENE_H = 108;
+const LEAD_HEAD_1 = 158;
 const LEAD_HEAD_LEADING = 22;
 const LEAD_FIG = 176;
 const LEAD_CAP = 192;
@@ -595,7 +598,7 @@ function render() {
     drawLead(LEAD_X[i], LEAD_Y, LEADS[i], i);
   }
 
-  fillRect(M, 346, W - 2 * M, 1, C.rule);
+  fillRect(M, 378, W - 2 * M, 1, C.rule);
   // the day's other stories, two columns
   for (let i = 0; i < STORIES.length; i++) {
     const col = i < LIST_PER_COL ? 0 : 1;
@@ -603,10 +606,10 @@ function render() {
     drawEntry(LIST_COL_X[col], LIST_FIRST + row * LIST_STRIDE, STORIES[i]);
   }
 
-  fillRect(M, 906, W - 2 * M, 1, C.rule);
-  drawText(M, 934, 'COMPILED 4 DEC 2026 FROM REPORTING PUBLISHED THAT DAY', 2, C.faint, 2);
-  drawText(M, 958, 'TOLL FIGURES DIFFER BETWEEN OUTLETS AND MAY RISE', 2, C.faint, 2);
-  drawText(M, 982, 'SOURCES: REUTERS . AL JAZEERA . BBC . THE GUARDIAN . DW . DEMOCRACY NOW', 2, C.faint, 2);
+  fillRect(M, 920, W - 2 * M, 1, C.rule);
+  drawText(M, 944, 'COMPILED 4 DEC 2026 FROM REPORTING PUBLISHED THAT DAY', 2, C.faint, 2);
+  drawText(M, 966, 'TOLL FIGURES DIFFER BETWEEN OUTLETS AND MAY RISE', 2, C.faint, 2);
+  drawText(M, 988, 'SOURCES: REUTERS . AL JAZEERA . BBC . THE GUARDIAN . DW . DEMOCRACY NOW', 2, C.faint, 2);
 }
 
 function drawLead(x, y, s, index) {
