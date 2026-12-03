@@ -42,6 +42,24 @@ const C = {
   steel: [143, 180, 217]
 };
 
+// Every primitive honours CLIP, so a scene can be drawn into a panel without
+// spilling over the card it sits in.
+const CLIP = { x0: 0, y0: 0, x1: W, y1: H };
+
+function setClip(x, y, w, h) {
+  CLIP.x0 = Math.max(0, Math.round(x));
+  CLIP.y0 = Math.max(0, Math.round(y));
+  CLIP.x1 = Math.min(W, Math.round(x + w));
+  CLIP.y1 = Math.min(H, Math.round(y + h));
+}
+
+function clearClip() {
+  CLIP.x0 = 0;
+  CLIP.y0 = 0;
+  CLIP.x1 = W;
+  CLIP.y1 = H;
+}
+
 function clamp255(v) {
   return v < 0 ? 0 : v > 255 ? 255 : Math.round(v);
 }
@@ -51,10 +69,10 @@ function fillRect(x, y, w, h, c) {
   let y0 = Math.round(y);
   let x1 = Math.round(x + w);
   let y1 = Math.round(y + h);
-  if (x0 < 0) x0 = 0;
-  if (y0 < 0) y0 = 0;
-  if (x1 > W) x1 = W;
-  if (y1 > H) y1 = H;
+  if (x0 < CLIP.x0) x0 = CLIP.x0;
+  if (y0 < CLIP.y0) y0 = CLIP.y0;
+  if (x1 > CLIP.x1) x1 = CLIP.x1;
+  if (y1 > CLIP.y1) y1 = CLIP.y1;
   if (x1 <= x0 || y1 <= y0) return;
   const r = c[0];
   const g = c[1];
@@ -71,11 +89,33 @@ function fillRect(x, y, w, h, c) {
 }
 
 function blendPixel(x, y, c, a) {
-  if (x < 0 || x >= W || y < 0 || y >= H) return;
+  if (x < CLIP.x0 || x >= CLIP.x1 || y < CLIP.y0 || y >= CLIP.y1) return;
   const i = (y * W + x) * 3;
   PIX[i] = clamp255(PIX[i] * (1 - a) + c[0] * a);
   PIX[i + 1] = clamp255(PIX[i + 1] * (1 - a) + c[1] * a);
   PIX[i + 2] = clamp255(PIX[i + 2] * (1 - a) + c[2] * a);
+}
+
+// Straight-segment helper for masts, beams and radar sweeps.
+function fillLine(x0, y0, x1, y1, thickness, c, alpha) {
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const steps = Math.max(Math.abs(dx), Math.abs(dy));
+  if (steps === 0) return;
+  const a = alpha === undefined ? 1 : alpha;
+  for (let s = 0; s <= steps; s++) {
+    const px = Math.round(x0 + (dx * s) / steps);
+    const py = Math.round(y0 + (dy * s) / steps);
+    if (a >= 1) {
+      fillRect(px, py, thickness, thickness, c);
+    } else {
+      for (let i = 0; i < thickness; i++) {
+        for (let j = 0; j < thickness; j++) {
+          blendPixel(px + i, py + j, c, a);
+        }
+      }
+    }
+  }
 }
 
 function fillRoundRect(x, y, w, h, r, c) {
@@ -91,6 +131,32 @@ function fillRoundRect(x, y, w, h, r, c) {
     let inset = 0;
     if (dy > 0 && dy < r) inset = Math.round(r - Math.sqrt(r * r - dy * dy));
     fillRect(x + inset, y + i, w - 2 * inset, 1, c);
+  }
+}
+
+function fillCircle(cx, cy, r, c, alpha) {
+  const a = alpha === undefined ? 1 : alpha;
+  const y0 = Math.floor(cy - r);
+  const y1 = Math.ceil(cy + r);
+  for (let y = y0; y <= y1; y++) {
+    const dy = y - cy;
+    const span = r * r - dy * dy;
+    if (span <= 0) continue;
+    const half = Math.sqrt(span);
+    const x0 = Math.round(cx - half);
+    const x1 = Math.round(cx + half);
+    for (let x = x0; x <= x1; x++) {
+      if (a >= 1) {
+        if (x >= 0 && x < W && y >= 0 && y < H) {
+          const i = (y * W + x) * 3;
+          PIX[i] = c[0];
+          PIX[i + 1] = c[1];
+          PIX[i + 2] = c[2];
+        }
+      } else {
+        blendPixel(x, y, c, a);
+      }
+    }
   }
 }
 
@@ -300,14 +366,176 @@ function checkWidth(label, str, scale, spacing, maxW) {
   if (w > maxW) OVERFLOW.push(label + ': ' + w + 'px > ' + maxW + 'px ("' + str + '")');
 }
 
+/* ----------------------------------------------------------------- scenes */
+
+// Three small scenes in a shared 316x78 band, drawn with the same primitives as
+// the type: no bitmaps, no randomness, so every run is identical.
+
+function sceneShip(x, y, w, h, accent) {
+  const water = y + Math.round(h * 0.62);
+
+  // evening sky: warm at the horizon, cold above
+  for (let i = 0; i < water - y; i++) {
+    fillRect(x, y + i, w, 1, lerp([18, 22, 33], [46, 30, 26], i / (water - y)));
+  }
+  fillCircle(x + Math.round(w * 0.74), y + Math.round(h * 0.3), 11, [255, 148, 96], 0.9);
+  fillCircle(x + Math.round(w * 0.74), y + Math.round(h * 0.3), 17, [255, 130, 70], 0.22);
+
+  // sea
+  fillRect(x, water, w, y + h - water, [12, 20, 30]);
+  for (let i = 0; i < 5; i++) {
+    fillRect(x + 10 + i * 58, water + 8 + (i % 2) * 9, 30, 1, [40, 62, 82]);
+  }
+  // the struck tanker, listing, smoke pouring off it
+  const hx = x + Math.round(w * 0.5);
+  const hy = water + 6;
+  fillRect(hx - 40, hy - 5, 80, 12, [22, 27, 36]);
+  fillRect(hx - 40, hy - 5, 80, 3, [52, 40, 36]);
+  fillRect(hx + 30, hy - 14, 12, 10, [22, 27, 36]);
+  fillRect(hx + 34, hy - 22, 3, 9, [40, 46, 58]);
+
+  for (let i = 0; i < 16; i++) {
+    const t = i / 15;
+    const r = 5 + t * 11;
+    const cx = hx + 34 - t * 26;
+    const cy = hy - 24 - t * 40;
+    fillCircle(cx, cy, r, [62, 60, 66], 0.34 * (1 - t * 0.6));
+  }
+
+  // three escorts further out, small on the horizon
+  for (let i = 0; i < 3; i++) {
+    const sx = x + 26 + i * 34;
+    fillRect(sx, water - 2, 20, 4, [34, 40, 52]);
+    fillRect(sx + 7, water - 7, 6, 5, [34, 40, 52]);
+  }
+
+  fillRect(x, y + h - 1, w, 1, accent);
+  fillRect(x, y + h - 1, Math.round(w * 0.34), 1, accent);
+}
+
+function sceneCity(x, y, w, h, accent) {
+  const ground = y + h - 10;
+
+  // night skyline behind a gutted shopping centre
+  for (let i = 0; i < ground - y; i++) {
+    fillRect(x, y + i, w, 1, lerp([11, 15, 24], [19, 26, 40], i / (ground - y)));
+  }
+
+  const towers = [
+    [6, 34, 26, 0],
+    [36, 46, 22, 1],
+    [62, 28, 30, 0],
+    [96, 40, 18, 1],
+    [118, 30, 34, 0],
+    [152, 52, 26, 1],
+    [182, 36, 22, 0],
+    [208, 44, 28, 1],
+    [240, 30, 24, 0],
+    [274, 40, 30, 1]
+  ];
+  for (const t of towers) {
+    const bx = x + t[0];
+    const bh = t[1] + 10;
+    fillRect(bx, ground - bh, t[2], bh, t[3] ? [17, 22, 33] : [21, 27, 40]);
+    for (let wy = ground - bh + 7; wy < ground - 8; wy += 11) {
+      for (let wx = bx + 5; wx < bx + t[2] - 5; wx += 9) {
+        if ((wx + wy) % 7 < 3) fillRect(wx, wy, 3, 4, [58, 66, 84]);
+        else fillRect(wx, wy, 3, 4, [34, 41, 56]);
+      }
+    }
+  }
+
+  // the mall: dark shell, a hole in the roof, embers inside
+  const mx = x + Math.round(w * 0.3);
+  const mw = Math.round(w * 0.44);
+  const mh = 40;
+  fillRect(mx, ground - mh, mw, mh, [13, 16, 24]);
+  fillRect(mx + 8, ground - mh + 6, mw - 16, 2, [64, 44, 38]);
+  fillRect(mx + 8, ground - mh + 6, 22, 2, accent);
+
+  for (let i = 0; i < 9; i++) {
+    const fx = mx + 10 + i * Math.round((mw - 24) / 9);
+    fillRect(fx, ground - mh + 12 + (i % 3) * 7, 6, 5, [120, 62, 34]);
+    fillRect(fx + 1, ground - mh + 13 + (i % 3) * 7, 4, 3, [255, 158, 72]);
+  }
+
+  // smoke and fire glow rising from the roof
+  fillCircle(mx + mw * 0.5, ground - mh - 6, 20, [255, 126, 62], 0.16);
+  for (let i = 0; i < 14; i++) {
+    const t = i / 13;
+    fillCircle(mx + mw * 0.5 + Math.sin(i * 0.9) * 10, ground - mh - 8 - t * 30, 5 + t * 9, [58, 56, 62], 0.3 * (1 - t * 0.55));
+  }
+
+  fillRect(x, y + h - 10, w, 1, [38, 46, 60]);
+  fillRect(x, y + h - 1, w, 1, accent);
+  fillRect(x, y + h - 1, Math.round(w * 0.34), 1, accent);
+}
+
+function sceneThermo(x, y, w, h, accent) {
+  const cx = x + Math.round(w * 0.26);
+  const top = y + 10;
+  const bottom = y + h - 12;
+  const bulbR = 15;
+
+  for (let i = 0; i < h; i++) {
+    fillRect(x, y + i, w, 1, lerp([11, 15, 24], [17, 24, 36], i / h));
+  }
+
+  // a warming planet on the right
+  const px = x + Math.round(w * 0.68);
+  const py = y + Math.round(h * 0.46);
+  const pr = 25;
+  fillCircle(px, py, pr + 7, [255, 120, 60], 0.12);
+  fillCircle(px, py, pr, [42, 74, 62]);
+  fillCircle(px - 8, py - 7, 11, [60, 112, 88]);
+  fillCircle(px + 10, py + 6, 8, [52, 96, 78]);
+  // the hot band across it
+  for (let i = -pr; i <= pr; i++) {
+    const halfSpan = Math.sqrt(Math.max(0, pr * pr - i * i));
+    if (Math.abs(i) < 7) {
+      fillRect(px + i, py - Math.round(halfSpan * 0.4), 1, Math.round(halfSpan * 0.8), [255, 140, 70]);
+    }
+  }
+  // ring around the globe
+  for (let a = 0; a < 360; a += 3) {
+    const rad = (a * Math.PI) / 180;
+    blendPixel(Math.round(px + Math.cos(rad) * (pr + 6)), Math.round(py + Math.sin(rad) * (pr + 6)), accent, 0.5);
+  }
+
+  // the thermometer: past its 2 C mark
+  fillRect(cx - 4, top, 8, bottom - top, [30, 38, 52]);
+  fillRect(cx - 2, top + 3, 4, bottom - top - 3, [18, 24, 34]);
+  fillCircle(cx, bottom + 4, bulbR, [30, 38, 52]);
+  fillCircle(cx, bottom + 4, bulbR - 3, accent);
+  fillRect(cx - 2, bottom - 40, 4, 40, accent);
+  fillRect(cx - 2, bottom - 26, 4, 26, [255, 168, 96]);
+
+  // scale ticks, with the 2 C limit marked
+  for (let i = 0; i <= 6; i++) {
+    const ty = top + 6 + i * Math.round((bottom - top - 12) / 6);
+    fillRect(cx + 10, ty, i % 3 === 0 ? 7 : 4, 1, [72, 82, 100]);
+  }
+  const limitY = top + 6 + 2 * Math.round((bottom - top - 12) / 6);
+  fillRect(cx + 4, limitY, 34, 1, C.ink);
+  drawText(cx + 40, limitY + 5, '2\u00b0C', 1, C.muted, 1);
+  fillRect(cx + 4, limitY + 3, 22, 1, accent);
+}
+
+function drawScene(index, x, y, w, h, accent) {
+  if (index === 0) sceneShip(x, y, w, h, accent);
+  else if (index === 1) sceneCity(x, y, w, h, accent);
+  else sceneThermo(x, y, w, h, accent);
+}
+
 /* ------------------------------------------------------------------ render */
 
-const LEAD_Y = 144;
-const LEAD_H = 186;
+const LEAD_Y = 142;
+const LEAD_H = 156;
 const LEAD_W = 316;
 const LEAD_X = [M, 354, 682];
+const LEAD_SCENE_H = 78;
 
-const LIST_TOP = 352;
+const LIST_TOP = 312;
 const LIST_STRIDE = 29;
 const LIST_COL_X = [M, 524];
 const LIST_COL_W = 474;
@@ -360,13 +588,13 @@ function render() {
     drawLead(LEAD_X[i], LEAD_Y, LEADS[i], i);
   }
 
-  fillRect(M, 342, W - 2 * M, 1, C.rule);
+  fillRect(M, 306, W - 2 * M, 1, C.rule);
 
   // the day's other stories, two columns
   for (let i = 0; i < STORIES.length; i++) {
     const col = i < LIST_PER_COL ? 0 : 1;
     const row = i < LIST_PER_COL ? i : i - LIST_PER_COL;
-    drawEntry(LIST_COL_X[col], LIST_TOP + 18 + row * LIST_STRIDE, STORIES[i]);
+    drawEntry(LIST_COL_X[col], LIST_TOP + 16 + row * LIST_STRIDE, STORIES[i]);
   }
 
   fillRect(M, 910, W - 2 * M, 1, C.rule);
@@ -383,19 +611,25 @@ function drawLead(x, y, s, index) {
   const tx = x + 28;
   const avail = LEAD_W - 28 - 18;
 
-  drawText(tx, y + 26, '0' + (index + 1), 2, s.accent, 3);
-  drawTextRight(x + LEAD_W - 18, y + 26, s.region, 2, C.dim, 3);
+  drawText(tx, y + 24, '0' + (index + 1), 2, s.accent, 3);
+  drawTextRight(x + LEAD_W - 18, y + 24, s.region, 2, C.dim, 3);
+
+  // the scene sits in its own band so it never fights the type
+  setClip(x + 1, y + 32, LEAD_W - 2, LEAD_SCENE_H);
+  drawScene(index, x, y + 32, LEAD_W, LEAD_SCENE_H, s.accent);
+  clearClip();
 
   for (let i = 0; i < s.head.length; i++) {
     checkWidth('lead ' + index + ' headline ' + i, s.head[i], 3, 2, avail);
-    drawText(tx, y + 58 + i * 24, s.head[i], 3, C.ink, 2);
+    drawText(tx, y + 32 + LEAD_SCENE_H + 12 + i * 22, s.head[i], 3, C.ink, 2);
   }
 
-  checkWidth('lead ' + index + ' figure', s.figure, 5, 2, avail);
-  drawText(tx, y + 140, s.figure, 5, s.accent, 2);
+  const rowBaseline = y + 32 + LEAD_SCENE_H + 12 + (s.head.length - 1) * 22 + 26;
+  checkWidth('lead ' + index + ' figure', s.figure, 4, 2, 96);
+  drawText(tx, rowBaseline, s.figure, 4, s.accent, 2);
 
-  checkWidth('lead ' + index + ' caption', s.caption, 2, 2, avail);
-  drawText(tx, y + 166, s.caption, 2, C.muted, 2);
+  checkWidth('lead ' + index + ' caption', s.caption, 2, 2, avail - 4);
+  drawTextRight(x + LEAD_W - 18, rowBaseline, s.caption, 2, C.muted, 2);
 }
 
 function drawEntry(x, baseline, s) {
