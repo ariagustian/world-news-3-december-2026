@@ -313,9 +313,10 @@ const LIST_COL_X = [M, 524];
 const LIST_COL_W = 474;
 const LIST_PER_COL = 19;
 // Region chip, a hairline divider, then the headline: three clear zones.
-const CHIP_RIGHT = 76;
-const DIVIDER_X = 84;
-const HEAD_X = 94;
+// The chip column is sized for the longest label, "M.EAST" / "EUROPE" at 70px.
+const CHIP_RIGHT = 82;
+const DIVIDER_X = 90;
+const HEAD_X = 100;
 // The headline column is the tightest space in the image, so it sets its own
 // letter spacing: 1px buys the longest headline its room without shrinking type.
 const HEAD_SPACING = 1;
