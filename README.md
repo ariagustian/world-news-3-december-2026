@@ -1,20 +1,30 @@
 # The Day in the World — 3 December 2026
 
-A one-image summary of world news on **Thursday, 3 December 2026**, built as a single
-self-contained SVG poster (1200 × 1600) with PNG and SVG export.
+One image summarising the world news of **Thursday, 3 December 2026**, written by a
+dependency-free Node 22 program.
+
+An entry for the make.fun bounty
+[Sum up 3 December's world news in one image](https://make.fun/bounty/news-image-20261203).
+
+![The day in the world](output/entry.png)
+
+## Run it
+
+```
+node --experimental-strip-types main.ts
+```
+
+Output is `entry.png` at **1024 × 1024**, written to `/output/` (or `./output/` when
+`/output` is not writable). No dependencies, no network, no external tools: `main.ts`
+carries its own 5×7 bitmap font, its own rounded-rectangle rasteriser and its own PNG
+encoder (Up filter + `zlib.deflateSync`), so **two runs write identical bytes**.
+
+`index.html` is only a viewer for the rendered PNG.
 
 ## The image
 
-`index.html` renders the poster. It is one flat image — no live feed, no scroll, no
-navigation: eight stories, one panel each, plus a line of "also on the day" items.
-
-- **Download PNG** — rasterises the poster at 2× (2400 × 3200).
-- **Download SVG** — saves the vector original.
-- **Zoom 100% / Fit to screen** — useful on a phone, where the poster is scaled to fit.
-
-Publish is a plain static site: `index.html` at the top level, no build step, no server.
-
-## The eight stories
+A masthead, eight story cards, and a footer naming the sources. Each card carries a
+region, a headline, and the figure that makes the story land.
 
 | # | Region | Story | Figure |
 |---|--------|-------|--------|
@@ -27,15 +37,10 @@ Publish is a plain static site: `index.html` at the top level, no build step, no
 | 07 | Middle East | Yemen's aid operation nears collapse as fighting and hunger intensify | **$750M** appeal funding, down from $4bn in 2019 |
 | 08 | Technology | Eight technology companies urged immediate migration to post-quantum cryptography | **8** firms, including Amazon, Apple, Google, OpenAI and Anthropic |
 
-Also on the day: Trump signed an energy and infrastructure permitting bill into law;
-China moved US scholar Min Zin to a criminal detention facility; Salvadoran troops
-secured strategic sites in Haiti from gangs; the US Senate voted 419–4 to release more
-Epstein files; Florida carried out its 21st execution of 2026.
-
 ## On the figures
 
 Casualty tolls are as reported on the day and **differ between outlets**. The poster
-uses one figure per story and attributes sources in its footer:
+uses one figure per story and names its sources in the footer:
 
 - Hormuz shipping losses — reporting summarised by Democracy Now!, citing the New York Times.
 - Kyiv mall strike — Reuters (4 killed), published 3 December 2026.
@@ -46,6 +51,17 @@ uses one figure per story and attributes sources in its footer:
 - Yemen — Norwegian Refugee Council via Democracy Now! (funding $4bn in 2019 → $750M in 2026).
 - Post-quantum statement — Fortune and OpenAI's own announcement.
 
-## Files
+## Layout guards
 
-- `index.html` — the poster (inline SVG) and the export controls.
+`main.ts` measures every headline and caption against the card's inner width and
+writes a warning to stderr for any line that would overflow, so the layout can be
+checked without looking at the image.
+
+## Rendering in CI
+
+`.github/workflows/render.yml` renders the image twice on every push that changes
+`main.ts` and commits `output/entry.png` back to the repository.
+
+## Licence
+
+MIT — see [LICENSE](LICENSE).
