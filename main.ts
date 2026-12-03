@@ -213,6 +213,8 @@ const HEAD_MAX_W = TEXT_RIGHT - TEXT_LEFT;
 const CAP_SCALE = 2;
 const CAP_SPACING = 2;
 const CAP_MAX_W = TEXT_RIGHT - TEXT_LEFT;
+const FIG_SCALE = 6;
+const FIG_SPACING = 2;
 
 const STORIES = [
   {
@@ -361,13 +363,16 @@ function drawCard(x, y, s) {
 
   for (let i = 0; i < s.head.length; i++) {
     checkWidth(s.num + ' head' + (i + 1), s.head[i], HEAD_SCALE, HEAD_SPACING, HEAD_MAX_W);
-    drawText(x + TEXT_LEFT, y + 58 + i * 24, s.head[i], HEAD_SCALE, C.ink, HEAD_SPACING);
+    drawText(x + TEXT_LEFT, y + 54 + i * 24, s.head[i], HEAD_SCALE, C.ink, HEAD_SPACING);
   }
 
-  drawText(x + TEXT_LEFT, y + 134, s.figure, 7, s.accent, 2);
+  // The figure gets its own band: headline line 2 ends at +78, the figure
+  // occupies +88..+130, the caption starts at +142.
+  checkWidth(s.num + ' figure', s.figure, FIG_SCALE, FIG_SPACING, HEAD_MAX_W);
+  drawText(x + TEXT_LEFT, y + 130, s.figure, FIG_SCALE, s.accent, FIG_SPACING);
 
   checkWidth(s.num + ' caption', s.caption, CAP_SCALE, CAP_SPACING, CAP_MAX_W);
-  drawText(x + TEXT_LEFT, y + 160, s.caption, CAP_SCALE, C.muted, CAP_SPACING);
+  drawText(x + TEXT_LEFT, y + 156, s.caption, CAP_SCALE, C.muted, CAP_SPACING);
 }
 
 /* ------------------------------------------------------------ PNG encoding */
