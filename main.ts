@@ -7,6 +7,9 @@
  * Node's own zlib, no network access and no external tools: everything here is
  * a hand-rolled bitmap font, a tiny rasteriser and a PNG encoder, so two runs
  * always produce byte-identical output.
+ *
+ * Lay-out: masthead, three lead stories, then 38 dated stories in two columns
+ * under coloured region chips, then the sources.
  */
 
 const zlib = require('node:zlib');
@@ -34,7 +37,9 @@ const C = {
   blue: [91, 155, 255],
   amber: [255, 194, 75],
   green: [79, 209, 165],
-  purple: [176, 140, 255]
+  purple: [176, 140, 255],
+  rose: [255, 122, 184],
+  steel: [143, 180, 217]
 };
 
 function clamp255(v) {
@@ -138,16 +143,16 @@ const FONT = {
   "'": ['..#..', '..#..', '.....', '.....', '.....', '.....', '.....'],
   '-': ['.....', '.....', '.....', '#####', '.....', '.....', '.....'],
   ':': ['.....', '.##..', '.##..', '.....', '.##..', '.##..', '.....'],
-  '%': ['##..#', '##.#.', '..#..', '.#...', '#..##', '#..##', '.....'],
-  '\u00b0': ['.##..', '#..#.', '.##..', '.....', '.....', '.....', '.....'],
-  $: ['..#..', '.####', '#.#..', '.###.', '..#.#', '####.', '..#..'],
-  '+': ['.....', '..#..', '..#..', '#####', '..#..', '..#..', '.....'],
-  '/': ['....#', '....#', '...#.', '..#..', '.#...', '#....', '#....'],
   '!': ['..#..', '..#..', '..#..', '..#..', '..#..', '.....', '..#..'],
-  '&': ['.##..', '#..#.', '#.#..', '.#...', '#.#.#', '#..#.', '.##.#'],
+  '?': ['.###.', '#...#', '....#', '...#.', '..#..', '.....', '..#..'],
   '(': ['...#.', '..#..', '.#...', '.#...', '.#...', '..#..', '...#.'],
   ')': ['.#...', '..#..', '...#.', '...#.', '...#.', '..#..', '.#...'],
-  '?': ['.###.', '#...#', '....#', '...#.', '..#..', '.....', '..#..']
+  '/': ['....#', '....#', '...#.', '..#..', '.#...', '#....', '#....'],
+  '+': ['.....', '..#..', '..#..', '#####', '..#..', '..#..', '.....'],
+  '%': ['##..#', '##.#.', '..#..', '.#...', '#..##', '#..##', '.....'],
+  $: ['..#..', '.####', '#.#..', '.###.', '..#.#', '####.', '..#..'],
+  '&': ['.##..', '#..#.', '#.#..', '.#...', '#.#.#', '#..#.', '.##.#'],
+  '\u00b0': ['.##..', '#..#.', '.##..', '.....', '.....', '.....', '.....']
 };
 
 function glyphOf(ch) {
@@ -199,180 +204,203 @@ function drawTextRight(right, baseline, str, scale, color, spacing) {
 
 /* ----------------------------------------------------------------- content */
 
-const M = 32;
-const CARD_W = 472;
-const CARD_H = 172;
-const COL_X = [32, 520];
-const ROW_Y = [252, 430, 608, 786];
+const M = 26;
+const RIGHT = W - M;
 
-const TEXT_LEFT = 30; // from card x
-const TEXT_RIGHT = 456; // from card x
-const HEAD_SCALE = 3;
-const HEAD_SPACING = 2;
-const HEAD_MAX_W = TEXT_RIGHT - TEXT_LEFT;
-const CAP_SCALE = 2;
-const CAP_SPACING = 2;
-const CAP_MAX_W = TEXT_RIGHT - TEXT_LEFT;
-const FIG_SCALE = 6;
-const FIG_SPACING = 2;
+const REGION_COLOR = {
+  'M.EAST': C.orange,
+  EUROPE: C.blue,
+  ASIA: C.amber,
+  AFRICA: C.green,
+  'LAT.AM': C.purple,
+  'N.AMER': C.rose,
+  GLOBAL: C.steel
+};
 
-const STORIES = [
+const LEADS = [
   {
-    num: '01',
     region: 'MIDDLE EAST',
     accent: C.orange,
-    head: ['IRAN HITS 15 SHIPS', 'LEAVING THE GULF'],
+    head: ['15 SHIPS IN', 'THE GULF'],
     figure: '15',
-    caption: 'US-PROTECTED VESSELS IN TWO WEEKS'
+    caption: 'US-PROTECTED SHIPS'
   },
   {
-    num: '02',
     region: 'EUROPE',
     accent: C.blue,
-    head: ['MISSILE HITS A KYIV', 'SHOPPING MALL'],
+    head: ['MISSILE ON', 'A KYIV MALL'],
     figure: '4',
-    caption: 'KILLED IN OBOLON . 20 WOUNDED'
+    caption: 'KILLED . 20 WOUNDED'
   },
   {
-    num: '03',
-    region: 'MIDDLE EAST',
-    accent: C.orange,
-    head: ['STORM FLOODS 20,000', 'TENTS IN GAZA'],
-    figure: '20,000',
-    caption: 'CHILD DROWNED . MENINGITIS FEARED'
-  },
-  {
-    num: '04',
-    region: 'AFRICA',
-    accent: C.amber,
-    head: ['MIGRANT BOAT SINKS', 'OFF MAURITANIA'],
-    figure: '224',
-    caption: 'DEAD OR MISSING . CANARY ROUTE'
-  },
-  {
-    num: '05',
     region: 'GLOBAL',
     accent: C.green,
-    head: ['NOVEMBER IS THE FIRST', '2\u00b0C MONTH ON RECORD'],
+    head: ['THE FIRST', '2\u00b0C MONTH'],
     figure: '+2.0\u00b0C',
-    caption: 'PEAKS OF 2.3\u00b0C FOR 11 DAYS'
-  },
-  {
-    num: '06',
-    region: 'AFRICA',
-    accent: C.amber,
-    head: ['GUNMEN KILL DOZENS', 'IN THREE VILLAGES'],
-    figure: '52',
-    caption: 'NIGER STATE . HUNDREDS MISSING'
-  },
-  {
-    num: '07',
-    region: 'MIDDLE EAST',
-    accent: C.orange,
-    head: ['YEMEN AID OPERATION', 'NEARS COLLAPSE'],
-    figure: '$750M',
-    caption: 'FUNDING . DOWN FROM $4BN IN 2019'
-  },
-  {
-    num: '08',
-    region: 'TECHNOLOGY',
-    accent: C.purple,
-    head: ['EIGHT TECH GIANTS', 'URGE ENCRYPTION SHIFT'],
-    figure: '8',
-    caption: 'AMAZON . APPLE . GOOGLE . OPENAI'
+    caption: 'ABOVE THE PARIS LIMIT'
   }
 ];
 
-const warned = [];
+// 38 dated stories, in reading order: column one, then column two.
+const STORIES = [
+  { r: 'M.EAST', h: 'IRAN THREATENS AI DATA CENTRES' },
+  { r: 'M.EAST', h: 'TRUMP: KICKING HELL OUT OF IRAN' },
+  { r: 'M.EAST', h: 'STORM FLOODS 20,000 GAZA TENTS' },
+  { r: 'M.EAST', h: '500 TROOPS TO DEPLOY TO GAZA' },
+  { r: 'M.EAST', h: 'YEMEN: COUNTDOWN TO CATASTROPHE' },
+  { r: 'M.EAST', h: 'UN CITES WAR CRIMES IN LEBANON' },
+  { r: 'M.EAST', h: '4 SYRIAN SOLDIERS DIE IN SAUDI' },
 
+  { r: 'EUROPE', h: 'GERMANY SUMMONS RUSSIAN ENVOY' },
+  { r: 'EUROPE', h: 'DENMARK JOINS FRENCH DETERRENT' },
+  { r: 'EUROPE', h: '8 GUILTY OVER UK DEFENCE RAID' },
+  { r: 'EUROPE', h: 'LE PEN VOWS TO REVOKE PALESTINE' },
+  { r: 'EUROPE', h: '21 KILLED ACROSS UKRAINE' },
+
+  { r: 'ASIA', h: 'KIM ENDS BEIJING VISIT' },
+  { r: 'ASIA', h: 'KIM KEON HEE: 5 YEARS FINAL' },
+  { r: 'ASIA', h: 'NEPAL: 3,915 MISSING NOW DEAD' },
+  { r: 'ASIA', h: 'MIN ZIN MOVED TO DETENTION' },
+  { r: 'ASIA', h: 'HASINA RETURN MAY BE DELAYED' },
+  { r: 'ASIA', h: 'INDIA PASSES DELIMITATION BILLS' },
+  { r: 'ASIA', h: 'INDONESIA FINDS $200BN EARTHS' },
+
+  { r: 'AFRICA', h: '224 DROWN OFF MAURITANIA' },
+  { r: 'AFRICA', h: 'ABIY AHMED TO BECOME PRESIDENT' },
+  { r: 'AFRICA', h: 'FAMINE WARNINGS RED IN SUDAN' },
+  { r: 'AFRICA', h: 'NEW EBOLA VACCINE TESTED IN DRC' },
+
+  { r: 'LAT.AM', h: 'HAITI AND EL SALVADOR SEIZE BASE' },
+  { r: 'LAT.AM', h: 'MEXICO DETAINS 13 OVER CARTELS' },
+  { r: 'LAT.AM', h: 'VENEZUELA: QUAKE COST $21.95BN' },
+  { r: 'LAT.AM', h: 'ILLICIT GROUPS GROW IN AMAZON' },
+
+  { r: 'N.AMER', h: "NVIDIA'S HUANG RIDICULED" },
+  { r: 'N.AMER', h: 'COURT SCEPTICAL OF AR-15 BANS' },
+  { r: 'N.AMER', h: 'NIDAL HASAN FIRING SQUAD CLEARED' },
+  { r: 'N.AMER', h: "FLORIDA'S 21ST EXECUTION OF 2026" },
+  { r: 'N.AMER', h: 'SENATE 419-4 ON EPSTEIN FILES' },
+  { r: 'N.AMER', h: 'US DEFINES ULTRA-PROCESSED FOOD' },
+
+  { r: 'GLOBAL', h: '8 TECH GIANTS URGE ENCRYPTION' },
+  { r: 'GLOBAL', h: 'BRENT CRUDE CLIMBS TO $96.13' },
+  { r: 'GLOBAL', h: 'BITCOIN FALLS ON QUANTUM WARNING' },
+  { r: 'GLOBAL', h: 'CHINA TESTED A SPACE WEAPON' },
+  { r: 'GLOBAL', h: 'EUROPA CLIPPER 3,200KM FLYBY' }
+];
+
+/* --------------------------------------------------------------- guards */
+
+// A line that does not fit is a layout bug, so make it fail loudly rather than
+// render something cropped: CI surfaces this and the build stops.
 function checkWidth(label, str, scale, spacing, maxW) {
   const w = textWidth(str, scale, spacing);
-  if (w > maxW) warned.push(label + ' overflows: ' + w + ' > ' + maxW + ' ("' + str + '")');
+  if (w > maxW) {
+    throw new Error('layout overflow: ' + label + ' is ' + w + 'px, limit ' + maxW + 'px ("' + str + '")');
+  }
 }
 
 /* ------------------------------------------------------------------ render */
 
+const LEAD_Y = 144;
+const LEAD_H = 186;
+const LEAD_W = 316;
+const LEAD_X = [M, 354, 682];
+
+const LIST_TOP = 352;
+const LIST_STRIDE = 29;
+const LIST_COL_X = [M, 524];
+const LIST_COL_W = 474;
+const LIST_PER_COL = 19;
+const CHIP_RIGHT = 84;
+const HEAD_X = 90;
+
 function render() {
-  // background: a plain vertical gradient, darkening downwards
   for (let y = 0; y < H; y++) {
     fillRect(0, y, W, 1, lerp(C.bgTop, C.bgBottom, y / (H - 1)));
   }
 
   // a soft warm glow behind the masthead
-  const gx = 190;
-  const gy = 40;
-  const gr = 640;
-  for (let y = 0; y < 420; y++) {
-    for (let x = 0; x < 760; x++) {
-      const dx = x - gx;
-      const dy = y - gy;
+  for (let y = 0; y < 300; y++) {
+    for (let x = 0; x < 720; x++) {
+      const dx = x - 150;
+      const dy = y - 20;
       const d = Math.sqrt(dx * dx + dy * dy);
-      if (d >= gr) continue;
-      const t = 1 - d / gr;
-      blendPixel(x, y, C.orange, t * t * 0.16);
+      if (d >= 560) continue;
+      const t = 1 - d / 560;
+      blendPixel(x, y, C.orange, t * t * 0.15);
     }
   }
 
   // top accent rule
-  const stops = [[0, C.orange], [0.5, C.amber], [1, C.purple]];
   for (let x = 0; x < W; x++) {
     const t = x / (W - 1);
-    const col = t < 0.5 ? lerp(stops[0][1], stops[1][1], t * 2) : lerp(stops[1][1], stops[2][1], (t - 0.5) * 2);
+    const col = t < 0.5 ? lerp(C.orange, C.amber, t * 2) : lerp(C.amber, C.purple, (t - 0.5) * 2);
     fillRect(x, 0, 1, 5, col);
   }
 
   // masthead
-  drawText(M, 48, 'THE DAY IN THE WORLD', 2, C.dim, 3);
-  drawTextRight(W - M, 48, 'DAY 337 OF 365 . 8 STORIES', 2, C.dim, 3);
-  fillRect(M, 62, W - 2 * M, 1, C.rule);
+  drawText(M, 42, 'THE WORLD IN ONE DAY', 2, C.dim, 3);
+  drawTextRight(RIGHT, 42, '41 STORIES . 7 REGIONS', 2, C.dim, 3);
+  drawTextRight(RIGHT, 112, 'DAY 337 OF 365', 2, C.faint, 3);
 
-  // title
-  drawText(M - 2, 148, '3 DECEMBER ', 9, C.ink, 2);
-  const titleW = textWidth('3 DECEMBER ', 9, 2);
-  drawText(M - 2 + titleW, 148, '2026', 9, C.orange, 2);
+  drawText(M - 3, 112, '3 DECEMBER ', 7, C.ink, 2);
+  drawText(M - 3 + textWidth('3 DECEMBER ', 7, 2), 112, '2026', 7, C.orange, 2);
 
-  // deck
-  drawText(M, 196, 'WAR IN THE GULF . A MISSILE OVER KYIV', 3, C.muted, 2);
-  drawText(M, 220, 'A FLOODED GAZA . THE FIRST 2\u00b0C MONTH', 3, C.muted, 2);
-  fillRect(M, 238, W - 2 * M, 1, C.rule);
+  fillRect(M, 130, W - 2 * M, 2, C.rule);
 
-  // cards
-  for (let i = 0; i < STORIES.length; i++) {
-    const s = STORIES[i];
-    const x = COL_X[i % 2];
-    const y = ROW_Y[Math.floor(i / 2)];
-    drawCard(x, y, s);
+  // lead stories
+  for (let i = 0; i < LEADS.length; i++) {
+    drawLead(LEAD_X[i], LEAD_Y, LEADS[i], i);
   }
 
-  // footer
-  fillRect(M, 968, W - 2 * M, 1, C.rule);
-  drawText(M, 988, 'COMPILED 4 DECEMBER 2026 FROM REPORTING PUBLISHED THE DAY BEFORE', 2, C.faint, 2);
-  drawText(M, 1004, 'TOLL FIGURES DIFFER BETWEEN OUTLETS AND MAY RISE', 2, C.faint, 2);
-  drawText(M, 1020, 'SOURCES: REUTERS . AL JAZEERA . BBC . GUARDIAN . EL PAIS . FORTUNE', 2, C.faint, 2);
+  fillRect(M, 342, W - 2 * M, 1, C.rule);
+
+  // the day's other stories, two columns
+  for (let i = 0; i < STORIES.length; i++) {
+    const col = i < LIST_PER_COL ? 0 : 1;
+    const row = i < LIST_PER_COL ? i : i - LIST_PER_COL;
+    drawEntry(LIST_COL_X[col], LIST_TOP + 18 + row * LIST_STRIDE, STORIES[i]);
+  }
+
+  fillRect(M, 910, W - 2 * M, 1, C.rule);
+  drawText(M, 934, 'COMPILED 4 DEC 2026 FROM REPORTING PUBLISHED THAT DAY', 2, C.faint, 2);
+  drawText(M, 958, 'TOLL FIGURES DIFFER BETWEEN OUTLETS AND MAY RISE', 2, C.faint, 2);
+  drawText(M, 982, 'SOURCES: REUTERS . AL JAZEERA . BBC . THE GUARDIAN . DW . DEMOCRACY NOW', 2, C.faint, 2);
 }
 
-function drawCard(x, y, s) {
-  fillRoundRect(x, y, CARD_W, CARD_H, 14, C.stroke);
-  fillRoundRect(x + 1, y + 1, CARD_W - 2, CARD_H - 2, 13, C.card);
+function drawLead(x, y, s, index) {
+  fillRoundRect(x, y, LEAD_W, LEAD_H, 12, C.stroke);
+  fillRoundRect(x + 1, y + 1, LEAD_W - 2, LEAD_H - 2, 11, C.card);
+  fillRect(x + 16, y + 14, 3, LEAD_H - 28, s.accent);
 
-  // accent spine
-  fillRect(x + 18, y + 16, 3, CARD_H - 32, s.accent);
+  const tx = x + 28;
+  const avail = LEAD_W - 28 - 18;
 
-  drawText(x + TEXT_LEFT, y + 26, s.num, 2, s.accent, 3);
-  drawTextRight(x + TEXT_RIGHT, y + 26, s.region, 2, C.dim, 3);
+  drawText(tx, y + 26, '0' + (index + 1), 2, s.accent, 3);
+  drawTextRight(x + LEAD_W - 18, y + 26, s.region, 2, C.dim, 3);
 
   for (let i = 0; i < s.head.length; i++) {
-    checkWidth(s.num + ' head' + (i + 1), s.head[i], HEAD_SCALE, HEAD_SPACING, HEAD_MAX_W);
-    drawText(x + TEXT_LEFT, y + 54 + i * 24, s.head[i], HEAD_SCALE, C.ink, HEAD_SPACING);
+    checkWidth('lead ' + index + ' headline ' + i, s.head[i], 3, 2, avail);
+    drawText(tx, y + 58 + i * 24, s.head[i], 3, C.ink, 2);
   }
 
-  // The figure gets its own band: headline line 2 ends at +78, the figure
-  // occupies +88..+130, the caption starts at +142.
-  checkWidth(s.num + ' figure', s.figure, FIG_SCALE, FIG_SPACING, HEAD_MAX_W);
-  drawText(x + TEXT_LEFT, y + 130, s.figure, FIG_SCALE, s.accent, FIG_SPACING);
+  checkWidth('lead ' + index + ' figure', s.figure, 5, 2, avail);
+  drawText(tx, y + 140, s.figure, 5, s.accent, 2);
 
-  checkWidth(s.num + ' caption', s.caption, CAP_SCALE, CAP_SPACING, CAP_MAX_W);
-  drawText(x + TEXT_LEFT, y + 156, s.caption, CAP_SCALE, C.muted, CAP_SPACING);
+  checkWidth('lead ' + index + ' caption', s.caption, 2, 2, avail);
+  drawText(tx, y + 166, s.caption, 2, C.muted, 2);
+}
+
+function drawEntry(x, baseline, s) {
+  const color = REGION_COLOR[s.r] || C.dim;
+
+  fillRect(x, baseline - 9, 6, 6, color);
+  checkWidth('chip ' + s.r, s.r, 2, 2, CHIP_RIGHT - 12);
+  drawTextRight(x + CHIP_RIGHT, baseline, s.r, 2, color, 2);
+
+  checkWidth('story ' + s.h, s.h, 2, 2, LIST_COL_W - HEAD_X - 6);
+  drawText(x + HEAD_X, baseline, s.h, 2, C.ink, 2);
 }
 
 /* ------------------------------------------------------------ PNG encoding */
@@ -461,17 +489,14 @@ function outputDir() {
 function main() {
   render();
 
-  // The runner keeps the whole image under 1 MiB; report what we produced.
-
-  if (warned.length) {
-    for (const w of warned) process.stderr.write('warning: ' + w + '\n');
-  }
-
   const png = encodePng();
   const dir = outputDir();
   const file = path.join(dir, 'entry.png');
   fs.writeFileSync(file, png);
-  process.stdout.write('wrote ' + file + ' (' + png.length + ' bytes, ' + W + 'x' + H + ')\n');
+  process.stdout.write(
+    'wrote ' + file + ' (' + png.length + ' bytes, ' + W + 'x' + H + ', ' +
+    (LEADS.length + STORIES.length) + ' stories)\n'
+  );
 }
 
 main();
