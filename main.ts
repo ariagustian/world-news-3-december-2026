@@ -391,13 +391,15 @@ function crc32(buf) {
 }
 
 function chunk(type, data) {
+  // A chunk is: length(4) | type(4) | data | crc(4),
+  // and the CRC covers the type and the data, but not the length.
+  const typeBuf = Buffer.from(type, 'latin1');
   const head = Buffer.alloc(8);
   head.writeUInt32BE(data.length, 0);
-  head.write(type, 4, 'latin1');
-  const body = Buffer.concat([head, data]);
+  typeBuf.copy(head, 4);
   const tail = Buffer.alloc(4);
-  tail.writeUInt32BE(crc32(body), 0);
-  return Buffer.concat([body, tail]);
+  tail.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0);
+  return Buffer.concat([head, data, tail]);
 }
 
 function encodePng() {

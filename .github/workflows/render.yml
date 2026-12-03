@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'main.ts'
+      - 'verify.cjs'
+      - '.github/workflows/render.yml'
   workflow_dispatch:
 
 permissions:
@@ -20,12 +22,17 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Render
+      - name: Render twice and compare
         run: |
           node --version
           node --experimental-strip-types main.ts
+          cp output/entry.png /tmp/first.png
           node --experimental-strip-types main.ts
-          ls -l output
+          cmp /tmp/first.png output/entry.png
+          echo "both runs wrote identical bytes"
+
+      - name: Verify the PNG
+        run: node verify.cjs output/entry.png
 
       - name: Commit the rendered image
         run: |
