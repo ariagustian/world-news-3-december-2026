@@ -472,53 +472,53 @@ function sceneCity(x, y, w, h, accent) {
 }
 
 function sceneThermo(x, y, w, h, accent) {
-  const cx = x + Math.round(w * 0.26);
-  const top = y + 10;
-  const bottom = y + h - 12;
-  const bulbR = 15;
+  const cx = x + Math.round(w * 0.24);
+  const bulbR = 11;
+  const top = y + 8;
+  const bottom = y + h - 12 - bulbR;
 
   for (let i = 0; i < h; i++) {
     fillRect(x, y + i, w, 1, lerp([11, 15, 24], [17, 24, 36], i / h));
   }
 
   // a warming planet on the right
-  const px = x + Math.round(w * 0.68);
-  const py = y + Math.round(h * 0.46);
-  const pr = 25;
-  fillCircle(px, py, pr + 7, [255, 120, 60], 0.12);
+  const px = x + Math.round(w * 0.67);
+  const py = y + Math.round(h * 0.5);
+  const pr = 21;
+  fillCircle(px, py, pr + 6, [255, 120, 60], 0.12);
   fillCircle(px, py, pr, [42, 74, 62]);
-  fillCircle(px - 8, py - 7, 11, [60, 112, 88]);
-  fillCircle(px + 10, py + 6, 8, [52, 96, 78]);
+  fillCircle(px - 7, py - 6, 9, [60, 112, 88]);
+  fillCircle(px + 8, py + 5, 7, [52, 96, 78]);
   // the hot band across it
   for (let i = -pr; i <= pr; i++) {
+    if (Math.abs(i) >= 6) continue;
     const halfSpan = Math.sqrt(Math.max(0, pr * pr - i * i));
-    if (Math.abs(i) < 7) {
-      fillRect(px + i, py - Math.round(halfSpan * 0.4), 1, Math.round(halfSpan * 0.8), [255, 140, 70]);
-    }
+    fillRect(px + i, py - Math.round(halfSpan * 0.42), 1, Math.round(halfSpan * 0.84), [255, 140, 70]);
   }
   // ring around the globe
   for (let a = 0; a < 360; a += 3) {
     const rad = (a * Math.PI) / 180;
-    blendPixel(Math.round(px + Math.cos(rad) * (pr + 6)), Math.round(py + Math.sin(rad) * (pr + 6)), accent, 0.5);
+    blendPixel(Math.round(px + Math.cos(rad) * (pr + 5)), Math.round(py + Math.sin(rad) * (pr + 5)), accent, 0.5);
   }
 
-  // the thermometer: past its 2 C mark
+  // the thermometer: its column runs past the 2 C mark
   fillRect(cx - 4, top, 8, bottom - top, [30, 38, 52]);
   fillRect(cx - 2, top + 3, 4, bottom - top - 3, [18, 24, 34]);
-  fillCircle(cx, bottom + 4, bulbR, [30, 38, 52]);
-  fillCircle(cx, bottom + 4, bulbR - 3, accent);
-  fillRect(cx - 2, bottom - 40, 4, 40, accent);
-  fillRect(cx - 2, bottom - 26, 4, 26, [255, 168, 96]);
+  fillCircle(cx, bottom + bulbR - 2, bulbR, [30, 38, 52]);
+  fillCircle(cx, bottom + bulbR - 2, bulbR - 3, accent);
+  fillRect(cx - 2, bottom - 34, 4, 34, accent);
+  fillRect(cx - 2, bottom - 20, 4, 20, [255, 168, 96]);
 
-  // scale ticks, with the 2 C limit marked
+  // scale ticks, with the 2 C limit marked and the mercury past it
+  const span = bottom - top - 12;
   for (let i = 0; i <= 6; i++) {
-    const ty = top + 6 + i * Math.round((bottom - top - 12) / 6);
+    const ty = top + 6 + Math.round((i * span) / 6);
     fillRect(cx + 10, ty, i % 3 === 0 ? 7 : 4, 1, [72, 82, 100]);
   }
-  const limitY = top + 6 + 2 * Math.round((bottom - top - 12) / 6);
-  fillRect(cx + 4, limitY, 34, 1, C.ink);
-  drawText(cx + 40, limitY + 5, '2\u00b0C', 1, C.muted, 1);
-  fillRect(cx + 4, limitY + 3, 22, 1, accent);
+  const limitY = top + 6 + Math.round((2 * span) / 6);
+  fillRect(cx + 4, limitY, 26, 1, C.ink);
+  drawText(cx + 34, limitY + 4, '2\u00b0C', 1, C.muted, 1);
+  fillRect(cx + 4, limitY + 3, 18, 1, accent);
 }
 
 function drawScene(index, x, y, w, h, accent) {
@@ -529,13 +529,20 @@ function drawScene(index, x, y, w, h, accent) {
 
 /* ------------------------------------------------------------------ render */
 
-const LEAD_Y = 142;
-const LEAD_H = 156;
+const LEAD_Y = 136;
+const LEAD_H = 200;
 const LEAD_W = 316;
 const LEAD_X = [M, 354, 682];
-const LEAD_SCENE_H = 78;
+// Inside a lead card, measured from its top edge: kicker, scene, two headline
+// lines, the figure, then the caption. Each band clears the one above it.
+const LEAD_SCENE_TOP = 32;
+const LEAD_SCENE_H = 74;
+const LEAD_HEAD_1 = 118;
+const LEAD_HEAD_LEADING = 22;
+const LEAD_FIG = 176;
+const LEAD_CAP = 192;
 
-const LIST_TOP = 312;
+const LIST_FIRST = 366;
 const LIST_STRIDE = 29;
 const LIST_COL_X = [M, 524];
 const LIST_COL_W = 474;
@@ -588,16 +595,15 @@ function render() {
     drawLead(LEAD_X[i], LEAD_Y, LEADS[i], i);
   }
 
-  fillRect(M, 306, W - 2 * M, 1, C.rule);
-
+  fillRect(M, 346, W - 2 * M, 1, C.rule);
   // the day's other stories, two columns
   for (let i = 0; i < STORIES.length; i++) {
     const col = i < LIST_PER_COL ? 0 : 1;
     const row = i < LIST_PER_COL ? i : i - LIST_PER_COL;
-    drawEntry(LIST_COL_X[col], LIST_TOP + 16 + row * LIST_STRIDE, STORIES[i]);
+    drawEntry(LIST_COL_X[col], LIST_FIRST + row * LIST_STRIDE, STORIES[i]);
   }
 
-  fillRect(M, 910, W - 2 * M, 1, C.rule);
+  fillRect(M, 906, W - 2 * M, 1, C.rule);
   drawText(M, 934, 'COMPILED 4 DEC 2026 FROM REPORTING PUBLISHED THAT DAY', 2, C.faint, 2);
   drawText(M, 958, 'TOLL FIGURES DIFFER BETWEEN OUTLETS AND MAY RISE', 2, C.faint, 2);
   drawText(M, 982, 'SOURCES: REUTERS . AL JAZEERA . BBC . THE GUARDIAN . DW . DEMOCRACY NOW', 2, C.faint, 2);
@@ -615,21 +621,22 @@ function drawLead(x, y, s, index) {
   drawTextRight(x + LEAD_W - 18, y + 24, s.region, 2, C.dim, 3);
 
   // the scene sits in its own band so it never fights the type
-  setClip(x + 1, y + 32, LEAD_W - 2, LEAD_SCENE_H);
-  drawScene(index, x, y + 32, LEAD_W, LEAD_SCENE_H, s.accent);
+  setClip(x + 1, y + LEAD_SCENE_TOP, LEAD_W - 2, LEAD_SCENE_H);
+  drawScene(index, x, y + LEAD_SCENE_TOP, LEAD_W, LEAD_SCENE_H, s.accent);
   clearClip();
 
   for (let i = 0; i < s.head.length; i++) {
     checkWidth('lead ' + index + ' headline ' + i, s.head[i], 3, 2, avail);
-    drawText(tx, y + 32 + LEAD_SCENE_H + 12 + i * 22, s.head[i], 3, C.ink, 2);
+    drawText(tx, y + LEAD_HEAD_1 + i * LEAD_HEAD_LEADING, s.head[i], 3, C.ink, 2);
   }
 
-  const rowBaseline = y + 32 + LEAD_SCENE_H + 12 + (s.head.length - 1) * 22 + 26;
-  checkWidth('lead ' + index + ' figure', s.figure, 4, 2, 96);
-  drawText(tx, rowBaseline, s.figure, 4, s.accent, 2);
+  // Figure and caption stack, each on the full card width, so neither has to
+  // squeeze past the other.
+  checkWidth('lead ' + index + ' figure', s.figure, 4, 2, avail);
+  drawText(tx, y + LEAD_FIG, s.figure, 4, s.accent, 2);
 
-  checkWidth('lead ' + index + ' caption', s.caption, 2, 2, avail - 4);
-  drawTextRight(x + LEAD_W - 18, rowBaseline, s.caption, 2, C.muted, 2);
+  checkWidth('lead ' + index + ' caption', s.caption, 2, 2, avail);
+  drawText(tx, y + LEAD_CAP, s.caption, 2, C.muted, 2);
 }
 
 function drawEntry(x, baseline, s) {
