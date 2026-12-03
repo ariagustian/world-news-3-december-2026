@@ -11,9 +11,17 @@ const zlib = require('node:zlib');
 
 const OUT = '/output';
 
+// main.ts writes to /output when it can, and falls back to ./output otherwise,
+// so look in the same two places.
+function entryFile() {
+  const sandbox = path.join(OUT, 'entry.png');
+  if (fs.existsSync(sandbox)) return sandbox;
+  return path.join(process.cwd(), 'output', 'entry.png');
+}
+
 function run() {
   execFileSync(process.execPath, ['--experimental-strip-types', 'main.ts'], { stdio: 'inherit' });
-  const file = path.join(OUT, 'entry.png');
+  const file = entryFile();
   const buf = fs.readFileSync(file);
   return buf;
 }
