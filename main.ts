@@ -316,6 +316,9 @@ const LIST_PER_COL = 19;
 const CHIP_RIGHT = 76;
 const DIVIDER_X = 84;
 const HEAD_X = 94;
+// The headline column is the tightest space in the image, so it sets its own
+// letter spacing: 1px buys the longest headline its room without shrinking type.
+const HEAD_SPACING = 1;
 
 function render() {
   for (let y = 0; y < H; y++) {
@@ -403,8 +406,8 @@ function drawEntry(x, baseline, s) {
 
   fillRect(x + DIVIDER_X, baseline - 15, 1, 17, C.rule);
 
-  checkWidth('story ' + s.h, s.h, 2, 2, LIST_COL_W - HEAD_X - 6);
-  drawText(x + HEAD_X, baseline, s.h, 2, C.ink, 2);
+  checkWidth('story ' + s.h, s.h, 2, HEAD_SPACING, LIST_COL_W - HEAD_X - 6);
+  drawText(x + HEAD_X, baseline, s.h, 2, C.ink, HEAD_SPACING);
 }
 
 /* ------------------------------------------------------------ PNG encoding */

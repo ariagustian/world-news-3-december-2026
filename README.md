@@ -1,4 +1,4 @@
-# The Day in the World — 3 December 2026
+# The World in One Day — 3 December 2026
 
 One image summarising the world news of **Thursday, 3 December 2026**, written by a
 dependency-free Node 22 program.
@@ -6,7 +6,7 @@ dependency-free Node 22 program.
 An entry for the make.fun bounty
 [Sum up 3 December's world news in one image](https://make.fun/bounty/news-image-20261203).
 
-![The day in the world](output/entry.png)
+![The world on 3 December 2026](output/entry.png)
 
 ## Run it
 
@@ -19,48 +19,61 @@ Output is `entry.png` at **1024 × 1024**, written to `/output/` (or `./output/`
 carries its own 5×7 bitmap font, its own rounded-rectangle rasteriser and its own PNG
 encoder (Up filter + `zlib.deflateSync`), so **two runs write identical bytes**.
 
+`node check.cjs` renders twice, compares the bytes and validates the PNG structure.
+
 `index.html` is only a viewer for the rendered PNG.
 
 ## The image
 
-A masthead, eight story cards, and a footer naming the sources. Each card carries a
-region, a headline, and the figure that makes the story land.
+A masthead, three lead stories with the day's biggest figures, and **38 further dated
+stories** in two columns under coloured region chips — 41 stories across seven regions —
+then the sources.
 
-| # | Region | Story | Figure |
-|---|--------|-------|--------|
-| 01 | Middle East | Iran strikes ships leaving the Gulf; another tanker burned on a mine in the Strait of Hormuz | **15** merchant ships hit in two weeks |
-| 02 | Europe | A Russian missile hit the roof of a shopping centre in Kyiv's Obolon district | **4** killed, 20 hospitalised; six of seven attacked regions lost power |
-| 03 | Middle East | A winter storm flooded displacement camps across Gaza | **20,000** tents flooded; a five-year-old drowned |
-| 04 | Africa | An overloaded boat from Senegal capsized off Mauritania, bound for the Canary Islands | **224** dead or missing |
-| 05 | Global | November 2026 became the first month on record with global average temperature more than 2 °C above pre-industrial levels | **+2.0 °C**, peaking at 2.30 °C over 11 straight days |
-| 06 | Africa | Gunmen attacked three villages in Borgu, Niger State | **52** reported killed; hundreds missing |
-| 07 | Middle East | Yemen's aid operation nears collapse as fighting and hunger intensify | **$750M** appeal funding, down from $4bn in 2019 |
-| 08 | Technology | Eight technology companies urged immediate migration to post-quantum cryptography | **8** firms, including Amazon, Apple, Google, OpenAI and Anthropic |
+The three leads:
 
-## On the figures
+| Region | Story | Figure |
+|---|---|---|
+| Middle East | Iran strikes ships leaving the Gulf; a tanker burned on a mine in the Strait of Hormuz | **15** US-protected ships |
+| Europe | A Russian missile hit the roof of a shopping centre in Kyiv's Obolon district | **4** killed, 20 wounded |
+| Global | November 2026 became the first month on record averaging more than 2 °C above pre-industrial levels | **+2.0 °C** |
 
-Casualty tolls are as reported on the day and **differ between outlets**. The poster
-uses one figure per story and names its sources in the footer:
+The 38 listed stories, by region:
 
-- Hormuz shipping losses — reporting summarised by Democracy Now!, citing the New York Times.
-- Kyiv mall strike — Reuters (4 killed), published 3 December 2026.
-- Gaza flooding — Al Jazeera and Democracy Now! (20,000 tents); later counts put it at ~22,500 damaged, 4,900 families affected.
-- Mauritania shipwreck — EL PAÍS and Democracy Now! (224 dead or missing).
-- November temperature record — The Guardian and DW, reported 2–3 December.
-- Niger State attack — Sahara Reporters and PM News (52); earlier wire counts said "more than 40".
-- Yemen — Norwegian Refugee Council via Democracy Now! (funding $4bn in 2019 → $750M in 2026).
-- Post-quantum statement — Fortune and OpenAI's own announcement.
+- **Middle East** — Iran threatens AI data centres · Trump says the US is "kicking hell out of Iran" · a storm floods 20,000 tents in Gaza · 500 international troops to deploy to Gaza · Yemen on a "countdown to catastrophic" collapse · a UN report cites war crimes in Lebanon · four Syrian soldiers killed in a Saudi exercise.
+- **Europe** — Germany summons Russia's ambassador over embassy damage in Kyiv · Denmark joins French nuclear deterrence · eight activists guilty over a UK defence-firm break-in · Le Pen vows to revoke recognition of Palestine · at least 21 killed across Ukraine the day before.
+- **Asia** — Kim Jong Un ends a Beijing visit · Kim Keon Hee's five-year term finalised · Nepal declares 3,915 missing people dead after the August floods · US scholar Min Zin moved to a criminal detention facility · Hasina says her return to Bangladesh may be delayed · India's parliament passes delimitation bills · Indonesia finds $200bn of rare earths.
+- **Africa** — at least 224 migrants drown off Mauritania · Abiy Ahmed set to become Ethiopia's president · famine warnings "flashing red" in Sudan and Somalia · a new Ebola vaccine tested in DR Congo.
+- **Latin America** — Haitian and Salvadoran forces seize a base near Port-au-Prince · Mexico detains 13 public servants over cartel links · Venezuela puts quake recovery at $21.95bn · illicit groups expand across the Brazilian Amazon.
+- **North America** — Nvidia's Jensen Huang ridiculed by both parties · the Supreme Court sceptical of state AR-15 bans · a court clears the way for Nidal Hasan's firing squad · Florida's 21st execution of 2026 · the Senate votes 419–4 to force release of more Epstein files · the US issues its first definition of ultra-processed food.
+- **Global** — eight tech firms urge a post-quantum migration · Brent crude climbs to $96.13 · bitcoin falls on the quantum warning · the Pentagon says China tested a space weapon in October · Europa Clipper's 3,200 km flyby of Earth.
+
+## Sources and what was left out
+
+Every line is taken from reporting published on or about 3 December 2026: Democracy
+Now!'s headlines for the day, Reuters, Al Jazeera, BBC, The Guardian, DW and The Korea
+Herald. Where outlets disagree, the image uses the figure the best-sourced report gives.
+
+Considered and **deliberately excluded** because the claim did not survive checking:
+
+- A "52 killed" attack in Borgu, Niger State — no coverage on any 3 December page checked.
+- "Kyiv counts 24 or 25 dead" — Kyiv's own figure for the mall strike is 4; 21–24 is the
+  nationwide toll for the preceding day, which the image states separately.
+- "November peaked at 2.30 °C over 11 straight days" — only "more than 2 °C" is sourced.
+- "Europa Clipper visible tonight" — the flyby was real (3,200 km, 20:14 UTC) but it was
+  not visible to the naked eye, so the image says "flyby", not "visible".
+- "15 ships in two weeks" was tightened to "15 US-protected ships", since the source's
+  window is "from mid-November until the end of the month".
 
 ## Layout guards
 
-`main.ts` measures every headline and caption against the card's inner width and
-writes a warning to stderr for any line that would overflow, so the layout can be
-checked without looking at the image.
+`checkWidth` measures every lead and every story line against its column and collects
+any that overflow; `main.ts` then fails without writing an image, listing every overlong
+line at once. The image cannot silently ship with cropped text.
 
 ## Rendering in CI
 
-`.github/workflows/render.yml` renders the image twice on every push that changes
-`main.ts` and commits `output/entry.png` back to the repository.
+`.github/workflows/render.yml` runs `check.cjs` on every push that changes `main.ts` and
+commits `output/entry.png` back to the repository.
 
 ## Licence
 
