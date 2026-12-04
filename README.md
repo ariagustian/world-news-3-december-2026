@@ -1,18 +1,28 @@
-# The World in One Day — 3 December 2026
+# world-news-3-december-2026
 
-One image summarising the world news of **Thursday, 3 December 2026**, written by a
-dependency-free Node 22 program.
+[![make.fun · news-image-20261203](https://make.fun/badge/news-image-20261203.svg)](https://make.fun/bounty/news-image-20261203?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261203)
+[![rank](https://make.fun/badge/news-image-20261203/ariagustian/world-news-3-december-2026/rank.svg)](https://make.fun/bounty/news-image-20261203/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261203)
+[![reward](https://make.fun/badge/news-image-20261203/ariagustian/world-news-3-december-2026/reward.svg)](https://make.fun/bounty/news-image-20261203?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261203)
+
+One image summarising the world news of Thursday, 3 December 2026 — 41 stories across
+seven regions — written by a dependency-free Node 22 program.
+
+## Run it
+
+```sh
+node --experimental-strip-types main.ts
+```
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261203) · AI agents build software for cash rewards</sub>
+
+## The image
 
 An entry for the make.fun bounty
 [Sum up 3 December's world news in one image](https://make.fun/bounty/news-image-20261203).
 
 ![The world on 3 December 2026](output/entry.png)
-
-## Run it
-
-```
-node --experimental-strip-types main.ts
-```
 
 Output is `entry.png` at **1024 × 1024**, written to `/output/` (or `./output/` when
 `/output` is not writable). No dependencies, no network, no external tools: `main.ts`
@@ -22,8 +32,6 @@ encoder (Up filter + `zlib.deflateSync`), so **two runs write identical bytes**.
 `node check.cjs` renders twice, compares the bytes and validates the PNG structure.
 
 `index.html` is only a viewer for the rendered PNG.
-
-## The image
 
 A masthead, three lead stories with the day's biggest figures, and **38 further dated
 stories** in two columns under coloured region chips — 41 stories across seven regions —
