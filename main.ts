@@ -533,20 +533,20 @@ function drawScene(index, x, y, w, h, accent) {
 /* ------------------------------------------------------------------ render */
 
 const LEAD_Y = 136;
-const LEAD_H = 232;
+const LEAD_H = 280;
 const LEAD_W = 316;
 const LEAD_X = [M, 354, 682];
 // Inside a lead card, measured from its top edge: kicker, scene, two headline
 // lines, the figure, then the caption. Each band clears the one above it.
 const LEAD_SCENE_TOP = 32;
 const LEAD_SCENE_H = 108;
-const LEAD_HEAD_1 = 158;
-const LEAD_HEAD_LEADING = 22;
-const LEAD_FIG = 176;
-const LEAD_CAP = 192;
+const LEAD_HEAD_1 = 162;
+const LEAD_HEAD_LEADING = 24;
+const LEAD_FIG = 232;
+const LEAD_CAP = 256;
 
-const LIST_FIRST = 366;
-const LIST_STRIDE = 29;
+const LIST_FIRST = 452;
+const LIST_STRIDE = 25;
 const LIST_COL_X = [M, 524];
 const LIST_COL_W = 474;
 const LIST_PER_COL = 19;
@@ -598,7 +598,7 @@ function render() {
     drawLead(LEAD_X[i], LEAD_Y, LEADS[i], i);
   }
 
-  fillRect(M, 378, W - 2 * M, 1, C.rule);
+  fillRect(M, 430, W - 2 * M, 1, C.rule);
   // the day's other stories, two columns
   for (let i = 0; i < STORIES.length; i++) {
     const col = i < LIST_PER_COL ? 0 : 1;
